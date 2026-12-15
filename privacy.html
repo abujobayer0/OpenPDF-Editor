@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; form-action 'none'">
+  <meta name="color-scheme" content="light dark">
+  <title>Privacy: Open PDF Editor</title>
+  <meta name="description" content="What Open PDF Editor does with your files, and what is sent when you use the AI assistant.">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="prose">
+    <a class="brand" href="index.html"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h9l6 6v12a2 2 0 01-2 2H5a1 1 0 01-1-1V3a1 1 0 011-1z" fill="var(--accent)"/><path d="M8 12h8M8 16h5" stroke="var(--on-accent)" stroke-width="2" stroke-linecap="round"/></svg>Open PDF Editor</a>
+    <main>
+      <h1>Privacy</h1>
+      <p>Open PDF Editor works inside your browser. Your PDFs are not uploaded to this site, and nobody who runs it can see them.</p>
+
+      <h2>Your files</h2>
+      <p>Opening, editing and saving all happen on your device. Closing the tab discards everything you haven’t downloaded.</p>
+
+      <h2>The AI assistant</h2>
+      <p>The assistant is optional. Nothing is sent until you give it an instruction. Then your browser sends the following straight to Anthropic, the company behind Claude, using your own API key:</p>
+      <ul>
+        <li>your instruction, your last few instructions, and the date and time</li>
+        <li>the text, its position and style, and the form answers on the pages you choose</li>
+        <li>the file name, the metadata, and the names of comment authors and attached files</li>
+      </ul>
+      <p>The PDF file and its pictures are not sent. This site doesn’t receive a copy. Anthropic handles the data under its own terms and <a href="https://www.anthropic.com/legal/privacy" rel="noopener">privacy policy</a>. Don’t use the assistant for documents you aren’t allowed to share with Anthropic.</p>
+
+      <h2>What’s kept in your browser</h2>
+      <ul>
+        <li>Your Anthropic API key, if you enter one. It’s kept in memory only and is gone when you close or reload the page. If you tick “Remember on this device”, an encrypted copy is stored in this browser until you choose “Forget key”. It can only be opened with the password you chose, which isn’t stored anywhere.</li>
+        <li>Whether you want to preview AI changes.</li>
+      </ul>
+      <p>The site uses no cookies, analytics or ads.</p>
+
+      <h2>Visiting the site</h2>
+      <p>Like any website, the company that hosts this one may record technical details of visits, such as your IP address, browser and the time.</p>
+      <!-- contact: build.js adds how to reach you here -->
+    </main>
+  </div>
+</body>
+</html>
