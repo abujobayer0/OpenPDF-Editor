@@ -1,10 +1,18 @@
 /* Collects what a web host needs in dist/.
-   node build.js https://your-site.example you@your-site.example */
+   node build.js https://your-site.example you@your-site.example [--google=CODE] [--bing=CODE]
+   --google and --bing add the verification codes from Google Search Console and Bing Webmaster Tools. */
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
 
-const [address, contact] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const option = (name) => (args.find((a) => a.startsWith(`--${name}=`)) || '').slice(name.length + 3);
+const [address, contact] = args.filter((a) => !a.startsWith('--'));
+const verify = { 'google-site-verification': option('google'), 'msvalidate.01': option('bing') };
+for (const code of Object.values(verify)) if (code && !/^[\w-]+$/.test(code)) {
+  console.error('A verification code can only contain letters, numbers, - and _.');
+  process.exit(1);
+}
 let site = null;
 if (address) {
   try { site = new URL(address); } catch { /* reported below */ }
@@ -19,6 +27,72 @@ if (contact && !/^[^\s@<>"&]+@[^\s@<>"&]+$/.test(contact)) {
 }
 
 const root = __dirname;
+const REPO = 'https://github.com/abujobayer0/OpenPDF-Editor';
+const AUTHOR = { '@type': 'Person', name: 'Abu Jobayer', url: 'https://github.com/abujobayer0' };
+const FEATURES = [
+  'Change or delete text already in the PDF, including table cells, in the same font',
+  'Sign, fill in forms, highlight, draw and add shapes, pictures and text',
+  'Redact areas permanently',
+  'Reorder, rotate, delete, add and insert pages; export pages as PDF or PNG',
+  'Add page numbers and watermarks',
+  'Edit or clear metadata, and remove comments and attached files',
+  'Change the metadata of many PDFs at once',
+  'Optional AI assistant that edits from plain-language instructions, with every change shown for approval first',
+];
+const plain = (html) => html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+// The questions on the page, so search engines and assistants get the same answers visitors see.
+const questions = () => [...read('index.html').matchAll(/<details><summary>(.*?)<\/summary><p>(.*?)<\/p><\/details>/g)].map(([, q, a]) => [plain(q), plain(a)]);
+
+// Structured data: what the page is, who made it and that it costs nothing.
+function structured(url) {
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'WebSite', '@id': url + '#site', name: 'Open PDF Editor', url, inLanguage: 'en' },
+      {
+        '@type': 'WebApplication', '@id': url + '#app', name: 'Open PDF Editor', url,
+        description: 'Edit PDFs in your browser without uploading them: change text, sign, redact, fill in forms and rearrange pages.',
+        applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any, in a web browser', browserRequirements: 'Requires JavaScript',
+        isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+        image: url + 'icons/share.png', screenshot: url + 'icons/share.png',
+        featureList: FEATURES, author: AUTHOR, license: 'https://opensource.org/license/mit', sameAs: [REPO],
+      },
+      { '@type': 'FAQPage', '@id': url + '#questions', mainEntity: questions().map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+    ],
+  };
+}
+
+// llms.txt: a plain summary that AI assistants can read instead of the full page.
+function summary(url) {
+  return `# Open PDF Editor
+
+> A free, open-source PDF editor that runs entirely in the browser. Files are never uploaded. No account and no watermark.
+
+Open PDF Editor opens, edits and saves PDFs on the visitor's own device. The only part that goes online is the optional AI assistant, which sends the instruction and the text of the chosen pages to Anthropic using the visitor's own API key, and only when the visitor gives an instruction.
+
+## What it can do
+
+${FEATURES.map((f) => '- ' + f).join('\n')}
+
+## Limits
+
+- Redacted pages are saved as pictures, so their text can no longer be selected.
+- Paragraphs don't reflow when edited; each line and table cell is edited separately.
+- Password-protected PDFs can't be opened.
+- The Sign tool adds a drawn signature, not a certificate-based digital signature.
+
+## Questions
+
+${questions().map(([q, a]) => `### ${q}\n\n${a}`).join('\n\n')}
+
+## Links
+
+- [Open the editor](${url})
+- [Privacy](${url}privacy.html): what stays on the device and what the AI assistant sends
+- [Source code](${REPO}): MIT licence, by Abu Jobayer
+`;
+}
+
 const out = path.join(root, 'dist');
 const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
 const write = (name, text) => fs.writeFileSync(path.join(out, name), text);
@@ -58,11 +132,22 @@ const picture = (url) => `  <link rel="canonical" href="${url}">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Open PDF Editor: edit a PDF without uploading it">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="alternate" type="text/markdown" href="${url}llms.txt" title="Summary for AI assistants">
+  <script type="application/ld+json">${JSON.stringify(structured(url))}</script>
 `;
-write('index.html', swap(html, marker, '  <link rel="manifest" href="manifest.webmanifest">\n' + (site ? picture(site.href) : '')));
+const meta = Object.entries(verify).filter(([, code]) => code).map(([name, code]) => `  <meta name="${name}" content="${code}">\n`).join('');
+write('index.html', swap(html, marker, '  <link rel="manifest" href="manifest.webmanifest">\n' + meta + (site ? picture(site.href) : '')));
 write('privacy.html', swap(read('privacy.html'), '      <!-- contact: build.js adds how to reach you here -->', contact ? `\n      <h2>Contact</h2>\n      <p>Questions about privacy: <a href="mailto:${contact}">${contact}</a></p>` : ''));
-write('robots.txt', 'User-agent: *\nAllow: /\n' + (site ? `\nSitemap: ${site.href}sitemap.xml\n` : ''));
-if (site) write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${site.href}</loc></url>\n  <url><loc>${site.href}privacy.html</loc></url>\n</urlset>\n`);
+// Search engines and AI assistants that search the web are all welcome. They are named so
+// that the choice is visible; the * group already allows them.
+const crawlers = ['Googlebot', 'Bingbot', 'OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Applebot', 'DuckDuckBot'];
+write('robots.txt', ['User-agent: *', 'Allow: /', '', ...crawlers.map((bot) => `User-agent: ${bot}`), 'Allow: /', ''].join('\n') + (site ? `\nSitemap: ${site.href}sitemap.xml\n` : ''));
+if (site) {
+  const today = new Date().toISOString().slice(0, 10);
+  const page = (loc) => `  <url><loc>${loc}</loc><lastmod>${today}</lastmod></url>\n`;
+  write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${page(site.href)}${page(site.href + 'privacy.html')}</urlset>\n`);
+  write('llms.txt', summary(site.href));
+}
 
 // The same headers for Netlify and Cloudflare Pages (_headers) and for Vercel.
 const headers = {

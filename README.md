@@ -141,6 +141,28 @@ You need [Node.js](https://nodejs.org) and any static host, such as Netlify, Clo
 2. Read `privacy.html`. It describes what the app does today, so update it if you add analytics or anything else that handles visitors' data.
 3. Upload the contents of `dist/` to the root of your domain.
 
+### Get found on Google and by AI assistants
+
+The build adds what search engines and AI assistants look for, once you give it your web address:
+
+- `sitemap.xml` lists the pages, and `robots.txt` points to it. Search engines and AI search tools are allowed to read the site.
+- Structured data tells Google the page is a free web app, who made it, and the answers to the questions on the page.
+- `llms.txt` is a short plain-text summary that AI assistants can read instead of the whole page.
+
+To add the site to Google Search Console:
+
+1. In [Google Search Console](https://search.google.com/search-console), add your site as a URL-prefix property and choose the HTML tag method.
+2. Copy only the code from the `content="…"` part of the tag, and build with it:
+
+   ```bash
+   node build.js https://your-site.example you@your-site.example --google=YOUR_CODE
+   ```
+
+3. Upload `dist/`, then click **Verify**.
+4. Under **Sitemaps**, submit `sitemap.xml`.
+
+For Bing Webmaster Tools, which also feeds some AI assistants, add `--bing=YOUR_CODE` the same way. If you verify with a DNS record instead, you don't need either option.
+
 Run the build again after every change. `_headers` (Netlify, Cloudflare Pages) and `vercel.json` (Vercel) add security headers. Other hosts ignore them; the page's own security policy still applies.
 
 ## Limits and good to know

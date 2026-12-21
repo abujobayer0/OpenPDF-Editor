@@ -23,3 +23,23 @@ test('the sample opens and has text, a table and form fields', async () => {
 test('no key or local address is in the published files', () => {
   for (const name of fs.readdirSync(root).filter((f) => /\.(js|html|css|webmanifest)$/.test(f))) assert.doesNotMatch(read(name), /sk-ant-[\w-]{20,}|\/Users\/|localhost/, name);
 });
+
+test('a build with an address has search and AI discovery files', () => {
+  const { execFileSync } = require('node:child_process');
+  const out = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'build-'));
+  fs.cpSync(root, out, { recursive: true, filter: (src) => !/node_modules|[\\/]dist|[\\/]\.git/.test(src.slice(root.length)) });
+  execFileSync(process.execPath, ['build.js', 'https://pdf.example.com', 'hi@pdf.example.com', '--google=abc_1'], { cwd: out, stdio: 'ignore' });
+  const built = (name) => fs.readFileSync(path.join(out, 'dist', name), 'utf8');
+  const html = built('index.html');
+  const data = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
+  const types = data['@graph'].map((g) => g['@type']);
+  assert.deepEqual(types, ['WebSite', 'WebApplication', 'FAQPage']);
+  assert.equal(data['@graph'][1].offers.price, '0');
+  assert.equal(data['@graph'][2].mainEntity.length, (read('index.html').match(/<details>/g) || []).length);
+  assert.match(html, /<meta name="google-site-verification" content="abc_1">/);
+  assert.doesNotMatch(html, /msvalidate/);
+  assert.match(built('robots.txt'), /Sitemap: https:\/\/pdf\.example\.com\/sitemap\.xml/);
+  assert.match(built('sitemap.xml'), /<lastmod>\d{4}-\d\d-\d\d<\/lastmod>/);
+  assert.match(built('llms.txt'), /^# Open PDF Editor\n\n> /);
+  fs.rmSync(out, { recursive: true, force: true });
+});
