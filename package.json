@@ -2,7 +2,7 @@
   "name": "open-pdf-editor",
   "version": "1.0.0",
   "private": true,
-  "description": "Edit, sign, redact and clean up PDFs entirely in the browser.",
+  "description": "Free, open-source PDF editor that runs in the browser: edit text, sign, redact and reorder pages without uploading.",
   "license": "MIT",
   "author": "Abu Jobayer (https://github.com/abujobayer0)",
   "repository": {

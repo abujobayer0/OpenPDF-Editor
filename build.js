@@ -50,8 +50,8 @@ function structured(url) {
     '@graph': [
       { '@type': 'WebSite', '@id': url + '#site', name: 'Open PDF Editor', url, inLanguage: 'en' },
       {
-        '@type': 'WebApplication', '@id': url + '#app', name: 'Open PDF Editor', url,
-        description: 'Edit PDFs in your browser without uploading them: change text, sign, redact, fill in forms and rearrange pages.',
+        '@type': 'WebApplication', '@id': url + '#app', name: 'Open PDF Editor', alternateName: 'Free PDF Editor', url,
+        description: 'A free PDF editor that runs in the browser without uploading files: edit text, sign, redact, fill in forms and rearrange pages.',
         applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any, in a web browser', browserRequirements: 'Requires JavaScript',
         isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
         image: url + 'icons/share.png', screenshot: url + 'icons/share.png',
@@ -66,7 +66,7 @@ function structured(url) {
 function summary(url) {
   return `# Open PDF Editor
 
-> A free, open-source PDF editor that runs entirely in the browser. Files are never uploaded. No account and no watermark.
+> A free, open-source online PDF editor that runs entirely in the browser. Edit text, sign, redact, fill in forms and reorder pages. Files are never uploaded. No account and no watermark.
 
 Open PDF Editor opens, edits and saves PDFs on the visitor's own device. The only part that goes online is the optional AI assistant, which sends the instruction and the text of the chosen pages to Anthropic using the visitor's own API key, and only when the visitor gives an instruction.
 
