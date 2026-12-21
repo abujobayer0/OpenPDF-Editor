@@ -435,11 +435,15 @@
   });
   onPick('file', openFiles);
   onPick('insert-file', insertFiles);
-  const pickFile = (task = null) => { startTask = task; $('file').click(); };
+  // A tool page links here with ?task=sign and so on: that tool opens with the PDF.
+  const linked = new URLSearchParams(location.search);
+  const known = [...document.querySelectorAll('[data-start]')].map((b) => b.dataset.start).filter(Boolean);
+  const preset = known.includes(linked.get('task')) ? linked.get('task') : null;
+  const pickFile = (task = null) => { startTask = task || preset; $('file').click(); };
   for (const id of ['drop', 'open-other', 'batch-add']) $(id).addEventListener('click', () => pickFile());
   // Lets visitors try the editor without finding a file first.
   async function openSample() {
-    startTask = 'edit';
+    startTask = preset && preset !== 'batch' ? preset : 'edit';
     await openFiles([new File([await SamplePdf.create()], 'sample-order.pdf', { type: 'application/pdf' })]);
     if (current) notify('This is a sample. Click any text to change it.');
   }
@@ -468,7 +472,7 @@
     if (!hasFiles(e)) return;
     e.preventDefault();
     dragDepth = 0;
-    startTask = null;
+    startTask = preset;
     setDragging(false);
     const files = [...e.dataTransfer.files];
     if (!files.length) return;
@@ -689,7 +693,7 @@
     tasks.forEach((b, n) => b.classList.toggle('on', n === i));
   };
   const endTour = () => { clearInterval(tour); tour = null; };
-  showTask(0);
+  showTask(Math.max(0, tasks.findIndex((b) => b.dataset.start === preset)));
   for (const type of ['pointerover', 'focusin']) desk.addEventListener(type, (e) => {
     const button = e.target.closest('[data-start]');
     if (!button) return;
@@ -734,4 +738,5 @@
     },
   });
   show('start');
+  if (preset && linked.has('sample')) openSample();
 })();

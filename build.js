@@ -27,6 +27,7 @@ if (contact && !/^[^\s@<>"&]+@[^\s@<>"&]+$/.test(contact)) {
 }
 
 const root = __dirname;
+const { TOOLS, render } = require('./tools.js');
 const REPO = 'https://github.com/abujobayer0/OpenPDF-Editor';
 const AUTHOR = { '@type': 'Person', name: 'Abu Jobayer', url: 'https://github.com/abujobayer0' };
 const FEATURES = [
@@ -85,6 +86,10 @@ ${FEATURES.map((f) => '- ' + f).join('\n')}
 
 ${questions().map(([q, a]) => `### ${q}\n\n${a}`).join('\n\n')}
 
+## Task pages
+
+${TOOLS.map((t) => `- [${t.name}](${url}${t.slug}/): ${t.description}`).join('\n')}
+
 ## Links
 
 - [Open the editor](${url})
@@ -114,6 +119,7 @@ for (const name of [...scripts, 'styles.css', 'manifest.webmanifest', '404.html'
 fs.copyFileSync(path.join(root, 'vendor/pdf.worker.min.js'), path.join(out, 'vendor/pdf.worker.min.js'));
 for (const name of fs.readdirSync(path.join(root, 'vendor'))) if (name.includes('LICENSE')) fs.copyFileSync(path.join(root, 'vendor', name), path.join(out, 'vendor', name));
 fs.cpSync(path.join(root, 'icons'), path.join(out, 'icons'), { recursive: true });
+fs.copyFileSync(path.join(root, 'favicon.ico'), path.join(out, 'favicon.ico'));
 
 // Online, only the site's own files may run. The loose version in index.html is there
 // because browsers treat files opened with a double-click differently.
@@ -136,6 +142,17 @@ const picture = (url) => `  <link rel="canonical" href="${url}">
   <script type="application/ld+json">${JSON.stringify(structured(url))}</script>
 `;
 const meta = Object.entries(verify).filter(([, code]) => code).map(([name, code]) => `  <meta name="${name}" content="${code}">\n`).join('');
+// One page per task, such as /sign-pdf/, sharing the first page's icons and footer.
+const sprite = html.match(/  <svg hidden>[\s\S]*?\n  <\/svg>/)[0];
+const footer = html.match(/    <footer class="site-footer">.*<\/footer>/)[0]
+  .replace('src="icons/', 'src="/icons/').replace('href="privacy.html"', 'href="/privacy.html"').replace(/href="#(\w+)"/g, 'href="/#$1"');
+for (const tool of TOOLS) {
+  fs.mkdirSync(path.join(out, tool.slug));
+  write(path.join(tool.slug, 'index.html'), render(tool, { sprite, footer, url: site ? site.href : '' }));
+}
+// The first page links to every task page, so people and search engines can find them.
+const toolLinks = `<nav class="tool-links" aria-label="PDF tools">${TOOLS.map((t) => `<a href="/${t.slug}/">${t.name}</a>`).join('')}</nav>`;
+html = swap(html, '</nav></footer>', '</nav>' + toolLinks + '</footer>');
 write('index.html', swap(html, marker, '  <link rel="manifest" href="manifest.webmanifest">\n' + meta + (site ? picture(site.href) : '')));
 write('privacy.html', swap(read('privacy.html'), '      <!-- contact: build.js adds how to reach you here -->', contact ? `\n      <h2>Contact</h2>\n      <p>Questions about privacy: <a href="mailto:${contact}">${contact}</a></p>` : ''));
 // Search engines and AI assistants that search the web are all welcome. They are named so
@@ -145,7 +162,7 @@ write('robots.txt', ['User-agent: *', 'Allow: /', '', ...crawlers.map((bot) => `
 if (site) {
   const today = new Date().toISOString().slice(0, 10);
   const page = (loc) => `  <url><loc>${loc}</loc><lastmod>${today}</lastmod></url>\n`;
-  write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${page(site.href)}${page(site.href + 'privacy.html')}</urlset>\n`);
+  write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${page(site.href)}${TOOLS.map((t) => page(site.href + t.slug + '/')).join('')}${page(site.href + 'privacy.html')}</urlset>\n`);
   write('llms.txt', summary(site.href));
 }
 

@@ -163,6 +163,8 @@ To add the site to Google Search Console:
 
 For Bing Webmaster Tools, which also feeds some AI assistants, add `--bing=YOUR_CODE` the same way. If you verify with a DNS record instead, you don't need either option.
 
+The build also makes a page for each task people search for, such as `/sign-pdf/` and `/remove-pdf-metadata/`. Their text and pictures live in `tools.js`; keep every claim there true of the app.
+
 **On Vercel,** connect the GitHub repository and change the address in `vercel.json` to your own. Vercel then runs the build and publishes `dist/` on every push, so there's nothing to upload by hand.
 
 Run the build again after every change. `_headers` (Netlify, Cloudflare Pages) and `vercel.json` (Vercel) add security headers. Other hosts ignore them; the page's own security policy still applies.
