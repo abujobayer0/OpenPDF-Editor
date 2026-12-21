@@ -43,3 +43,14 @@ test('a build with an address has search and AI discovery files', () => {
   assert.match(built('llms.txt'), /^# Open PDF Editor\n\n> /);
   fs.rmSync(out, { recursive: true, force: true });
 });
+
+test('Vercel builds the site and sends the same security headers as the build', () => {
+  const config = JSON.parse(read('vercel.json'));
+  assert.match(config.buildCommand, /^node build\.js https:\/\/\S+$/);
+  assert.equal(config.outputDirectory, 'dist');
+  const out = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'build-'));
+  fs.cpSync(root, out, { recursive: true, filter: (src) => !/node_modules|[\\/]dist|[\\/]\.git/.test(src.slice(root.length)) });
+  require('node:child_process').execFileSync(process.execPath, ['build.js'], { cwd: out, stdio: 'ignore' });
+  assert.deepEqual(config.headers, JSON.parse(fs.readFileSync(path.join(out, 'dist', 'vercel.json'), 'utf8')).headers);
+  fs.rmSync(out, { recursive: true, force: true });
+});
